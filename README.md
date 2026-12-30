@@ -12,6 +12,20 @@ A slow downstream service can make several callers appear slow at once. When the
 
 **EviKAR (Evidence-linked Knowledge-Assisted Ranking)** is a research project on service-level root cause localization in microservice systems. We study how past incidents can help operators interpret current metrics, logs and traces to distinguish the faulty service from other affected services.
 
+## Release Plan
+
+This repository currently provides a research preview of EviKAR.
+We plan to release additional components following the acceptance
+of the associated paper, subject to applicable data and software
+licensing requirements.
+
+- [x] Telemetry preprocessing
+- [x] Ranking evaluation
+- [x] Synthetic examples and unit tests
+- [ ] Full EviKAR implementation
+- [ ] Experiment configurations and reproduction scripts
+- [ ] Detailed reproduction instructions
+
 ## What you can run
 
 This preview includes two independent tools. Both examples run on synthetic data without downloading [RCAEval](https://github.com/phamquiluan/RCAEval).
