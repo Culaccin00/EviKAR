@@ -1,10 +1,27 @@
 # EviKAR
 
-[English](README.md)
+![Research preview](https://img.shields.io/badge/Status-Research%20preview-087F73)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
+[![RCAEval RE2 and RE3](https://img.shields.io/badge/RCAEval-RE2%20%7C%20RE3-566479)](https://github.com/phamquiluan/RCAEval)
 
-**微服务根因定位 · 研究预览版**
+[English](README.md) · **简体中文**
 
-本仓库提供两个独立工具。预处理工具将 [RCAEval](https://github.com/phamquiluan/RCAEval) 的指标、日志和调用链转换为时间对齐的数据表。评估工具根据外部提供的候选服务分数计算排名指标。预览版未提供定位模型和分数生成代码。两个示例均使用合成数据，可以分别运行。
+## 项目概述
+
+当一个下游服务响应变慢时，调用它的多个上游服务也可能出现延迟异常。面对几乎同时升高的延迟曲线，运维人员应该先排查哪个服务？
+
+**EviKAR（Evidence-linked Knowledge-Assisted Ranking）** 研究微服务系统中的服务级根因定位问题。我们关注如何结合当前的指标、日志、调用链和历史故障记录，区分引发故障的服务与受故障影响的服务。
+
+## 预览版功能
+
+本仓库提供两个可独立运行的工具。示例均使用合成数据，无需下载 [RCAEval](https://github.com/phamquiluan/RCAEval) 数据集。
+
+| 工具 | 输入 | 输出 |
+| --- | --- | --- |
+| [预处理观测数据](#运行预处理示例) | 指标、故障注入时间，以及可选的日志和调用链 | 时间对齐的数据表和每 15 秒的记录数 |
+| [评估服务排名](#评估已有服务分数) | 你的方法为各候选服务计算的分数，以及每个事件的根因标签 | 各系统及总体的 AC@1、AC@3、AC@5、Avg@5 和 MRR |
+
+预览版未包含根据观测数据计算服务分数的定位模型。如果已有候选服务分数，可以跳过预处理，[直接运行评估](#评估已有服务分数)。
 
 ## 运行预处理示例
 
@@ -54,20 +71,53 @@ Online Boutique 的日志和调用链中，`frontendservice` 统一映射为 `fr
 
 ## 评估已有服务分数
 
-评估工具只依赖 Python 标准库。完整测试还会运行预处理代码，需要先安装上述依赖。
+使用 Python 3.10 或更高版本，在仓库根目录运行评估工具。它只依赖 Python 标准库。
 
 ```sh
 python evaluate.py examples/synthetic.json
-python -m unittest discover -s tests
 ```
 
 [示例输入](examples/synthetic.json)是同一数据集的 JSON 数组。每个事件包含唯一标识 `id`、系统名称 `system`、根因服务 `root` 和服务分数字典 `scores`。分数为有限数值或 `null`，分数越高排名越靠前。根因缺分时保留其键，值设为 `null`，该事件各项指标均按零计算。
 
-并列时按各可能名次的期望计算。例如，两项并列第一时，根因对 AC@1 和 MRR 的贡献分别为 0.5 和 0.75。Avg@5 是 AC@1 至 AC@5 的平均值。先在系统内对事件取平均，再对系统等权平均。
+AC@k 衡量根因排在前 k 位的概率。Avg@5 是 AC@1 至 AC@5 的平均值，MRR 是根因排名倒数的平均值。并列时按各可能名次的期望计算。先在每个系统内对事件取平均，再对各系统等权平均。
+
+以 `demo-2` 为例，`red` 和 `blue` 并列第一。根因服务 `red` 排第一和第二的概率各为一半，因此该事件对 AC@1 的贡献为 0.5，对 MRR 的贡献为 0.75。在 `demo-4` 中，根因服务的分数为 `null`，该事件仍计入分母，五项指标均按零计算。
 
 | 合成示例 | AC@1 | AC@3 | AC@5 | Avg@5 | MRR |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 总体 | 0.375 | 0.500 | 0.750 | 0.575 | 0.500 |
+
+## 运行测试
+
+完整测试覆盖预处理和排名评估。请先按上面的预处理示例安装依赖，然后在仓库根目录运行以下命令。
+
+```sh
+python -m unittest discover -s tests
+```
+
+## 目录结构
+
+```text
+EviKAR/
+├── preprocess.py
+├── evaluate.py
+├── preprocessing/
+│   ├── __init__.py
+│   ├── tables.py
+│   └── templates.py
+├── examples/
+│   ├── make_demo.py
+│   └── synthetic.json
+├── tests/
+│   ├── test_preprocess.py
+│   └── test_evaluate.py
+├── requirements.txt
+├── README.md
+├── README.zh-CN.md
+└── .gitignore
+```
+
+[数据表转换模块](preprocessing/tables.py)负责统一时间戳和对齐时间窗口，[日志处理模块](preprocessing/templates.py)负责提取日志模板。[示例生成脚本](examples/make_demo.py)生成一个模拟故障事件，[synthetic.json](examples/synthetic.json) 则单独提供已打分的服务样例。
 
 ## 范围与权利说明
 

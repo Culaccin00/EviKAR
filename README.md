@@ -1,10 +1,27 @@
 # EviKAR
 
-[简体中文](README.zh-CN.md)
+![Research preview](https://img.shields.io/badge/Status-Research%20preview-087F73)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
+[![RCAEval RE2 and RE3](https://img.shields.io/badge/RCAEval-RE2%20%7C%20RE3-566479)](https://github.com/phamquiluan/RCAEval)
 
-**Microservice root cause localization · Research preview**
+**English** · [简体中文](README.zh-CN.md)
 
-This repository contains two independent tools. One converts raw metrics, logs and traces from [RCAEval](https://github.com/phamquiluan/RCAEval) into aligned tables. The other evaluates service scores supplied by a ranking method. The localization model and score generation are outside this preview. The two demos use synthetic data and run independently.
+## Overview
+
+A slow downstream service can make several callers appear slow at once. When their latency spikes coincide, which service should an operator investigate first?
+
+**EviKAR (Evidence-linked Knowledge-Assisted Ranking)** is a research project on service-level root cause localization in microservice systems. We study how past incidents can help operators interpret current metrics, logs and traces to distinguish the faulty service from other affected services.
+
+## What you can run
+
+This preview includes two independent tools. Both examples run on synthetic data without downloading [RCAEval](https://github.com/phamquiluan/RCAEval).
+
+| Tool | Input | Output |
+| --- | --- | --- |
+| [Preprocess telemetry](#try-preprocessing) | Metrics, optional logs and traces, and an injection time | Time-aligned tables and counts per 15-second bin |
+| [Evaluate rankings](#evaluate-existing-scores) | Service scores from your own method and a labeled root cause for each incident | AC@1, AC@3, AC@5, Avg@5 and MRR by system and overall |
+
+The preview omits the localization model that would turn observations into service scores. If you already have scores, you can skip preprocessing and [evaluate them directly](#evaluate-existing-scores).
 
 ## Try preprocessing
 
@@ -54,20 +71,53 @@ For Online Boutique, `frontendservice` maps to `frontend` in logs and traces. Lo
 
 ## Evaluate existing scores
 
-The evaluator uses only the Python standard library. The test suite also exercises preprocessing and requires the packages above.
+Run the evaluator from the repository root with Python 3.10 or later. It uses only the standard library.
 
 ```sh
 python evaluate.py examples/synthetic.json
-python -m unittest discover -s tests
 ```
 
 [The example](examples/synthetic.json) is a JSON array for one dataset. Each object contains a unique incident `id`, a `system` name, a labeled `root` service and a `scores` mapping from service names to finite numbers or `null`. Higher scores rank first. Include an unscored root with a null score to give the incident zero credit.
 
-Tied ranks receive their expected credit. For example, a two-way tie for first gives AC@1 of 0.5 and reciprocal rank of 0.75. Avg@5 averages AC@1 through AC@5. Results are averaged within systems, then equally across systems.
+AC@k measures how often the root ranks among the first k services. Avg@5 averages AC@1 through AC@5. MRR is the mean reciprocal rank of the root. Ties receive their expected credit. Results are averaged within systems, then equally across systems.
+
+For example, in `demo-2` the services `red` and `blue` tie for first place. The labeled root, `red`, is equally likely to rank first or second. It contributes 0.5 to AC@1 and 0.75 to MRR. In `demo-4`, the root has a null score, so the incident remains in the denominator and contributes zero to all five metrics.
 
 | Synthetic example | AC@1 | AC@3 | AC@5 | Avg@5 | MRR |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Overall | 0.375 | 0.500 | 0.750 | 0.575 | 0.500 |
+
+## Run the tests
+
+The test suite covers both tools. Install the preprocessing dependencies as shown above, then run the following command from the repository root.
+
+```sh
+python -m unittest discover -s tests
+```
+
+## Repository structure
+
+```text
+EviKAR/
+├── preprocess.py
+├── evaluate.py
+├── preprocessing/
+│   ├── __init__.py
+│   ├── tables.py
+│   └── templates.py
+├── examples/
+│   ├── make_demo.py
+│   └── synthetic.json
+├── tests/
+│   ├── test_preprocess.py
+│   └── test_evaluate.py
+├── requirements.txt
+├── README.md
+├── README.zh-CN.md
+└── .gitignore
+```
+
+[Table conversion](preprocessing/tables.py) handles timestamps and window alignment. [Log normalization](preprocessing/templates.py) handles message templates. The [demo generator](examples/make_demo.py) creates a small incident, while [synthetic.json](examples/synthetic.json) contains separate examples of scored services.
 
 ## Scope and rights
 
