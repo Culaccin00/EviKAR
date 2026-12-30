@@ -1,0 +1,26 @@
+[
+  {
+    "id": "demo-1",
+    "system": "alpha",
+    "root": "blue",
+    "scores": {"blue": 9, "green": 4, "red": 2}
+  },
+  {
+    "id": "demo-2",
+    "system": "alpha",
+    "root": "red",
+    "scores": {"blue": 7, "red": 7, "green": 1}
+  },
+  {
+    "id": "demo-3",
+    "system": "beta",
+    "root": "south",
+    "scores": {"north": 4, "west": 3, "east": 2, "south": 1}
+  },
+  {
+    "id": "demo-4",
+    "system": "beta",
+    "root": "west",
+    "scores": {"east": 1, "west": null}
+  }
+]

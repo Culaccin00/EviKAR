@@ -1,0 +1,74 @@
+# EviKAR
+
+[简体中文](README.zh-CN.md)
+
+**Microservice root cause localization · Research preview**
+
+This repository contains two independent tools. One converts raw metrics, logs and traces from [RCAEval](https://github.com/phamquiluan/RCAEval) into aligned tables. The other evaluates service scores supplied by a ranking method. The localization model and score generation are outside this preview. The two demos use synthetic data and run independently.
+
+## Try preprocessing
+
+Use Python 3.10+ in a fresh environment. Run these commands from the repository root.
+
+```sh
+python -m pip install -r requirements.txt
+python examples/make_demo.py raw/demo
+python preprocess.py raw/demo --subset RE3-OB --out output
+```
+
+Open `output/RE3-OB-1700000000/bins.csv` to see when each signal was observed. The synthetic example produces six metric rows, four log records and three spans. The first diagnosis bin contains two metric samples, two log records and one completed span. The span starts before the incident and ends 0.2 seconds after it. The second bin starts at exactly 15 seconds.
+
+Each incident has a separate output directory named after its subset and injection time. To run again, choose fresh demo and output paths. Keep output outside the input tree.
+
+| File | Contents |
+| --- | --- |
+| `metrics.parquet` | Original metric columns with missing values preserved |
+| `logs.parquet` | Service, optional instance, normalized template and usability flag |
+| `traces.parquet` | Service, trace and span identifiers, parent ID, duration and end time |
+| `bins.csv` | Counts for each 15-second bin, including empty bins |
+| `summary.json` | Injection time, subset, bin width and retained row counts |
+
+The three Parquet tables share `window`, `bin`, `offset_us`, `source_row` and `timestamp_us`. Rows and bins are zero-based. Source rows refer to the original table before filtering. Timestamps use UTC microseconds. For spans, the timestamp marks the start and the offset and bin refer to completion.
+
+The reference window is [−600, −30) seconds relative to injection and the diagnosis window is [0, 180). Each starts at bin 0. A reference span must also start inside the reference window. The two windows contain 38 and 12 bins respectively. A missing log or trace file produces no corresponding Parquet file, blank counts and a JSON `null`. An available file with no retained rows yields zero counts.
+
+## Use local benchmark data
+
+Obtain [RE2](https://huggingface.co/datasets/phamquiluan/RCAEval/tree/8b6c06a7a15bcecdbf70b611a13b789c5925dc17) or [RE3](https://zenodo.org/records/14590730) from the original providers under their terms. For RE2, group the downloaded incident directories by system. For example, place directories whose names start with `re2ob_` under `raw/RE2/RE2-OB/`. Place those starting with `re2ss_` and `re2tt_` under `raw/RE2/RE2-SS/` and `raw/RE2/RE2-TT/`, respectively. For RE3, extract the archive for the desired subset.
+
+Pass one subset directory or a single incident directory at a time. The script finds `inject_time.txt` recursively and does not read root-cause labels. Supply the correct subset, one of RE2-OB, RE2-SS, RE2-TT, RE3-OB, RE3-SS and RE3-TT.
+
+```sh
+python preprocess.py raw/RE2/RE2-OB --subset RE2-OB --out output/re2
+python preprocess.py raw/RE3/RE3-TT --subset RE3-TT --out output/re3
+```
+
+| Input per incident | RE2 | RE3 |
+| --- | --- | --- |
+| Injection time, seconds | `inject_time.txt` | `inject_time.txt` |
+| Metrics, seconds | `metrics.parquet` | `simple_metrics.csv` |
+| Optional logs | `logs.parquet`, seconds | `logs.csv`, nanoseconds |
+| Optional spans, microseconds | `traces.parquet` | `traces.csv` |
+
+For Online Boutique, `frontendservice` maps to `frontend` in logs and traces. Log templates preserve diagnostic codes in recognized formats such as `HTTP 503` and `status=503`. The script marks blank messages and messages matching predefined fault-control patterns as unusable. Counts include all retained rows. Templates can still contain sensitive text. Keep raw and processed data private.
+
+## Evaluate existing scores
+
+The evaluator uses only the Python standard library. The test suite also exercises preprocessing and requires the packages above.
+
+```sh
+python evaluate.py examples/synthetic.json
+python -m unittest discover -s tests
+```
+
+[The example](examples/synthetic.json) is a JSON array for one dataset. Each object contains a unique incident `id`, a `system` name, a labeled `root` service and a `scores` mapping from service names to finite numbers or `null`. Higher scores rank first. Include an unscored root with a null score to give the incident zero credit.
+
+Tied ranks receive their expected credit. For example, a two-way tie for first gives AC@1 of 0.5 and reciprocal rank of 0.75. Avg@5 averages AC@1 through AC@5. Results are averaged within systems, then equally across systems.
+
+| Synthetic example | AC@1 | AC@3 | AC@5 | Avg@5 | MRR |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Overall | 0.375 | 0.500 | 0.750 | 0.575 | 0.500 |
+
+## Scope and rights
+
+The preview excludes benchmark files, learned parameters and experiment outputs. It cannot reproduce the full study. No open-source license is granted. All rights are reserved by the respective rights holders.
