@@ -22,13 +22,20 @@ licensing requirements.
 - [x] Telemetry preprocessing
 - [x] Ranking evaluation
 - [x] Synthetic examples and unit tests
+- [x] [Processed samples from 12 RCAEval incidents](samples/README.md)
 - [ ] Full EviKAR implementation
 - [ ] Experiment configurations and reproduction scripts
 - [ ] Detailed reproduction instructions
 
+## Explore a real benchmark incident
+
+Open the [RE2-OB bin counts](samples/RE2-OB/bins.tsv) and look for `1705340542`, `diagnosis`, bin `0`. In the first 15 seconds after fault injection, the tool retained 15 metric rows, 1,731 log records and 3,936 completed spans. Compare the [CPU readings](samples/RE2-OB/metrics.tsv) with the [first log and span in each bin](samples/RE2-OB/events.tsv).
+
+The [sample guide](samples/README.md) covers two incidents from each of six RE2 and RE3 subsets. It explains the sampling rule, missing values and how to check the counts against the [original data](samples/DATA_SOURCES.md).
+
 ## What you can run
 
-This preview includes two independent tools. Both examples run on synthetic data without downloading [RCAEval](https://github.com/phamquiluan/RCAEval).
+This preview includes two independent tools. Both command-line demos below run on synthetic data without downloading [RCAEval](https://github.com/phamquiluan/RCAEval).
 
 | Tool | Input | Output |
 | --- | --- | --- |
@@ -81,7 +88,7 @@ python preprocess.py raw/RE3/RE3-TT --subset RE3-TT --out output/re3
 | Optional logs | `logs.parquet`, seconds | `logs.csv`, nanoseconds |
 | Optional spans, microseconds | `traces.parquet` | `traces.csv` |
 
-For Online Boutique, `frontendservice` maps to `frontend` in logs and traces. Log templates preserve diagnostic codes in recognized formats such as `HTTP 503` and `status=503`. The script marks blank messages and messages matching predefined fault-control patterns as unusable. Counts include all retained rows. Templates can still contain sensitive text. Keep raw and processed data private.
+For Online Boutique, `frontendservice` maps to `frontend` in logs and traces. Log templates preserve diagnostic codes in recognized formats such as `HTTP 503` and `status=503`. The script marks blank messages and messages matching predefined fault-control patterns as unusable. Counts include all retained rows. Templates can still contain sensitive text. Keep raw files and full preprocessing outputs private. The [public extracts](samples/README.md) omit log text, templates, instance names and trace identifiers.
 
 ## Evaluate existing scores
 
@@ -122,6 +129,14 @@ EviKAR/
 ├── examples/
 │   ├── make_demo.py
 │   └── synthetic.json
+├── samples/
+│   ├── README.md
+│   ├── README.zh-CN.md
+│   ├── DATA_SOURCES.md
+│   ├── THIRD_PARTY_NOTICES.md
+│   ├── dataset_statistics.tsv
+│   ├── RE2-OB/  RE2-SS/  RE2-TT/
+│   └── RE3-OB/  RE3-SS/  RE3-TT/
 ├── tests/
 │   ├── test_preprocess.py
 │   └── test_evaluate.py
@@ -135,4 +150,4 @@ EviKAR/
 
 ## Scope and rights
 
-The preview excludes benchmark files, learned parameters and experiment outputs. It cannot reproduce the full study. No open-source license is granted. All rights are reserved by the respective rights holders.
+This preview includes selected telemetry extracts. It excludes full benchmark files, learned parameters and experimental results, so it cannot reproduce the full study. No open-source license is granted for the EviKAR code. The RCAEval extracts are covered by their [source terms and notices](samples/THIRD_PARTY_NOTICES.md).

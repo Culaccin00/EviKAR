@@ -21,13 +21,20 @@
 - [x] 多模态观测数据预处理
 - [x] 排名评估工具
 - [x] 合成数据示例与单元测试
+- [x] [12 个 RCAEval 故障事件的预处理样例](samples/README.zh-CN.md)
 - [ ] 完整的 EviKAR 实现
 - [ ] 实验配置与复现脚本
 - [ ] 详细的实验复现说明
 
+## 查看真实基准数据样例
+
+打开 [RE2-OB 分箱计数表](samples/RE2-OB/bins.tsv)，找到注入时间为 `1705340542`、窗口为 `diagnosis`、分箱编号为 `0` 的一行。故障注入后的前 15 秒内，预处理程序保留了 15 行指标、1,731 条日志和 3,936 个已结束的调用跨度（span）。在 [CPU 指标表](samples/RE2-OB/metrics.tsv)和[事件表](samples/RE2-OB/events.tsv)中，可以对照查看同一时间段的首条指标、日志和 span 记录。
+
+[样例说明](samples/README.zh-CN.md)涵盖 RE2 和 RE3 的六个子集，每个子集选取两个事件，并介绍抽样规则、缺失值含义及如何用[原始数据](samples/DATA_SOURCES.md)核对计数。
+
 ## 预览版功能
 
-本仓库提供两个可独立运行的工具。示例均使用合成数据，无需下载 [RCAEval](https://github.com/phamquiluan/RCAEval) 数据集。
+本仓库提供两个可独立运行的工具。下方两个命令行演示均使用合成数据，无需下载 [RCAEval](https://github.com/phamquiluan/RCAEval) 数据集。
 
 | 工具 | 输入 | 输出 |
 | --- | --- | --- |
@@ -80,7 +87,7 @@ python preprocess.py raw/RE3/RE3-TT --subset RE3-TT --out output/re3
 | 日志，可选 | `logs.parquet`，秒 | `logs.csv`，纳秒 |
 | 调用跨度，可选，微秒 | `traces.parquet` | `traces.csv` |
 
-Online Boutique 的日志和调用链中，`frontendservice` 统一映射为 `frontend`。日志模板会保留能识别的诊断代码，例如 `HTTP 503` 和 `status=503`。程序将空消息以及匹配预设故障注入控制规则的消息标记为不可用。分箱计数包括窗口内所有保留行。模板仍可能含有敏感文本，请勿将真实原始数据或处理结果直接提交到公开仓库。
+Online Boutique 的日志和调用链中，`frontendservice` 统一映射为 `frontend`。日志模板会保留能识别的诊断代码，例如 `HTTP 503` 和 `status=503`。程序将空消息以及匹配预设故障注入控制规则的消息标记为不可用。分箱计数包括窗口内所有保留行。模板仍可能含有敏感文本，请勿将原始文件或完整预处理结果直接提交到公开仓库。[公开样例](samples/README.zh-CN.md)已去除日志正文、模板、实例名和追踪标识。
 
 ## 评估已有服务分数
 
@@ -121,6 +128,14 @@ EviKAR/
 ├── examples/
 │   ├── make_demo.py
 │   └── synthetic.json
+├── samples/
+│   ├── README.md
+│   ├── README.zh-CN.md
+│   ├── DATA_SOURCES.md
+│   ├── THIRD_PARTY_NOTICES.md
+│   ├── dataset_statistics.tsv
+│   ├── RE2-OB/  RE2-SS/  RE2-TT/
+│   └── RE3-OB/  RE3-SS/  RE3-TT/
 ├── tests/
 │   ├── test_preprocess.py
 │   └── test_evaluate.py
@@ -134,4 +149,4 @@ EviKAR/
 
 ## 范围与权利说明
 
-预览版未提供基准数据、训练参数和实验结果，无法单独复现整篇论文。暂未授予开源许可，相关权利由各权利人保留。
+预览版提供部分观测数据样例，未提供完整基准数据、训练参数和实验结果，无法单独复现整篇论文。EviKAR 代码暂未授予开源许可。RCAEval 数据样例适用[原始数据的许可条款与声明](samples/THIRD_PARTY_NOTICES.md)。
