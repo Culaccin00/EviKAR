@@ -1,6 +1,6 @@
 # EviKAR
 
-![Research preview](https://img.shields.io/badge/Status-Research%20preview-087F73)
+[![Tests](https://github.com/Culaccin00/EviKAR/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Culaccin00/EviKAR/actions/workflows/tests.yml)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 [![RCAEval RE2 and RE3](https://img.shields.io/badge/RCAEval-RE2%20%7C%20RE3-566479)](https://github.com/phamquiluan/RCAEval)
 
@@ -12,19 +12,28 @@
 
 **EviKAR（Evidence-linked Knowledge-Assisted Ranking）** 研究微服务系统中的服务级根因定位问题。我们关注如何结合当前的指标、日志、调用链和历史故障记录，区分引发故障的服务与受故障影响的服务。
 
-## 发布计划
+## 核对论文结果
 
-当前仓库提供 EviKAR 的研究预览版本。
-我们计划在相关论文录用后，在符合数据及软件授权要求的前提下，
-进一步公开以下内容。
+在 RCAEval 的 360 个故障事件中，EviKAR 在 RE2 的 270 个事件中有 257 个将根因服务排在首位，在 RE3 的 90 个事件中有 87 个。下表汇总了三个系统的等权平均结果。
 
-- [x] 多模态观测数据预处理
-- [x] 排名评估工具
-- [x] 合成数据示例与单元测试
-- [x] [12 个 RCAEval 故障事件的预处理样例](samples/README.zh-CN.md)
-- [ ] 完整的 EviKAR 实现
-- [ ] 实验配置与复现脚本
-- [ ] 详细的实验复现说明
+| 数据集 | 首位命中 | AC@1 | AC@3 | AC@5 | Avg@5 | MRR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| RE2 | 257/270 | 0.952 | 0.985 | 0.993 | 0.976 | 0.968 |
+| RE3 | 87/90 | 0.967 | 0.989 | 1.000 | 0.989 | 0.981 |
+
+在仓库根目录运行以下命令即可复算表中指标。需要 Python 3.10 或更高版本，无需安装第三方库或下载数据集。
+
+```sh
+python evaluation/verify_results.py
+```
+
+程序读取[各系统根因排名分布](evaluation/rank_counts.tsv)，核对[五折样本数量](splits/fold_counts.tsv)，并将复算的 10 个指标与[论文报告值](evaluation/overall_metrics.tsv)逐一比较。它不运行定位模型。详见[计算方法与验证范围](evaluation/README.zh-CN.md)。
+
+## 数据与评估设置
+
+RE2 和 RE3 均覆盖 Online Boutique（OB）、Sock Shop（SS）和 Train Ticket（TT）。各系统按采集组划分为五折。每轮用一折测试、下一折验证，其余三折训练。[分折说明](splits/README.zh-CN.md)列出了每个系统的事件数、采集组数和各折规模。
+
+排名表只包含各系统的汇总计数。下方的 12 个事件用于展示预处理格式，不附带模型预测，也不用于计算上表。
 
 ## 查看真实基准数据样例
 
@@ -32,7 +41,7 @@
 
 [样例说明](samples/README.zh-CN.md)涵盖 RE2 和 RE3 的六个子集，每个子集选取两个事件，并介绍抽样规则、缺失值含义及如何用[原始数据](samples/DATA_SOURCES.md)核对计数。
 
-## 预览版功能
+## 运行示例
 
 本仓库提供两个可独立运行的工具。下方两个命令行演示均使用合成数据，无需下载 [RCAEval](https://github.com/phamquiluan/RCAEval) 数据集。
 
@@ -41,7 +50,7 @@
 | [预处理观测数据](#运行预处理示例) | 指标、故障注入时间，以及可选的日志和调用链 | 时间对齐的数据表和每 15 秒的记录数 |
 | [评估服务排名](#评估已有服务分数) | 你的方法为各候选服务计算的分数，以及每个事件的根因标签 | 各系统及总体的 AC@1、AC@3、AC@5、Avg@5 和 MRR |
 
-预览版未包含根据观测数据计算服务分数的定位模型。如果已有候选服务分数，可以跳过预处理，[直接运行评估](#评估已有服务分数)。
+如果已有候选服务分数，可以跳过预处理，[直接运行评估](#评估已有服务分数)。
 
 ## 运行预处理示例
 
@@ -109,44 +118,22 @@ AC@k 衡量根因排在前 k 位的概率。Avg@5 是 AC@1 至 AC@5 的平均值
 
 ## 运行测试
 
-完整测试覆盖预处理和排名评估。请先按上面的预处理示例安装依赖，然后在仓库根目录运行以下命令。
+安装 [预处理依赖](requirements.txt) 后，在仓库根目录运行下列命令。[自动化测试](.github/workflows/tests.yml)也会在推送到 `main` 或针对 `main` 提交拉取请求时运行这两项检查。
 
 ```sh
-python -m unittest discover -s tests
+python evaluation/verify_results.py
+python -m unittest discover -s tests -v
 ```
 
-## 目录结构
+## 发布计划与范围
 
-```text
-EviKAR/
-├── preprocess.py
-├── evaluate.py
-├── preprocessing/
-│   ├── __init__.py
-│   ├── tables.py
-│   └── templates.py
-├── examples/
-│   ├── make_demo.py
-│   └── synthetic.json
-├── samples/
-│   ├── README.md
-│   ├── README.zh-CN.md
-│   ├── DATA_SOURCES.md
-│   ├── THIRD_PARTY_NOTICES.md
-│   ├── dataset_statistics.tsv
-│   ├── RE2-OB/  RE2-SS/  RE2-TT/
-│   └── RE3-OB/  RE3-SS/  RE3-TT/
-├── tests/
-│   ├── test_preprocess.py
-│   └── test_evaluate.py
-├── requirements.txt
-├── README.md
-├── README.zh-CN.md
-└── .gitignore
-```
+| 内容 | 目前可用的材料 |
+| --- | --- |
+| 结果核对 | [排名汇总与复算程序](evaluation/README.zh-CN.md)和[五折统计](splits/README.zh-CN.md) |
+| 观测数据 | [数据来源](samples/DATA_SOURCES.md)、[预处理代码](preprocess.py)和[12 个处理样例](samples/README.zh-CN.md) |
+| 自有分数评估 | [排名评估工具](evaluate.py)和[合成输入](examples/synthetic.json) |
+| 测试 | [单元测试](tests/)和[运行记录](https://github.com/Culaccin00/EviKAR/actions/workflows/tests.yml) |
 
-[数据表转换模块](preprocessing/tables.py)负责统一时间戳和对齐时间窗口，[日志处理模块](preprocessing/templates.py)负责提取日志模板。[示例生成脚本](examples/make_demo.py)生成一个模拟故障事件，[synthetic.json](examples/synthetic.json) 则单独提供已打分的服务样例。
+我们计划在论文录用后，按适用的数据与软件许可要求补充完整实现、实验配置和复现说明。目前的材料可核对汇总指标，无法从原始观测数据重新生成论文中的预测。
 
-## 范围与权利说明
-
-预览版提供部分观测数据样例，未提供完整基准数据、训练参数和实验结果，无法单独复现整篇论文。EviKAR 代码暂未授予开源许可。RCAEval 数据样例适用[原始数据的许可条款与声明](samples/THIRD_PARTY_NOTICES.md)。
+EviKAR 代码暂未授予开源许可。RCAEval 数据样例适用[原始数据的许可条款与声明](samples/THIRD_PARTY_NOTICES.md)。

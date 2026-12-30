@@ -1,6 +1,6 @@
 # EviKAR
 
-![Research preview](https://img.shields.io/badge/Status-Research%20preview-087F73)
+[![Tests](https://github.com/Culaccin00/EviKAR/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Culaccin00/EviKAR/actions/workflows/tests.yml)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 [![RCAEval RE2 and RE3](https://img.shields.io/badge/RCAEval-RE2%20%7C%20RE3-566479)](https://github.com/phamquiluan/RCAEval)
 
@@ -12,20 +12,28 @@ A slow downstream service can make several callers appear slow at once. When the
 
 **EviKAR (Evidence-linked Knowledge-Assisted Ranking)** is a research project on service-level root cause localization in microservice systems. We study how past incidents can help operators interpret current metrics, logs and traces to distinguish the faulty service from other affected services.
 
-## Release Plan
+## Check the reported results
 
-This repository currently provides a research preview of EviKAR.
-We plan to release additional components following the acceptance
-of the associated paper, subject to applicable data and software
-licensing requirements.
+EviKAR ranked the root cause first in 257 of 270 RE2 incidents and 87 of 90 RE3 incidents. Each metric below is the unweighted mean of the three system scores for that dataset.
 
-- [x] Telemetry preprocessing
-- [x] Ranking evaluation
-- [x] Synthetic examples and unit tests
-- [x] [Processed samples from 12 RCAEval incidents](samples/README.md)
-- [ ] Full EviKAR implementation
-- [ ] Experiment configurations and reproduction scripts
-- [ ] Detailed reproduction instructions
+| Dataset | Top-1 hits | AC@1 | AC@3 | AC@5 | Avg@5 | MRR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| RE2 | 257/270 | 0.952 | 0.985 | 0.993 | 0.976 | 0.968 |
+| RE3 | 87/90 | 0.967 | 0.989 | 1.000 | 0.989 | 0.981 |
+
+Run this command from the repository root with Python 3.10 or later. It needs only the standard library and does not download any data.
+
+```sh
+python evaluation/verify_results.py
+```
+
+The script reads the [rank counts by system](evaluation/rank_counts.tsv), checks the [five-fold totals](splits/fold_counts.tsv) and compares all ten recomputed metrics with the [reported values](evaluation/overall_metrics.tsv). It does not run the localization model. See [how the check works](evaluation/README.md).
+
+## Data and evaluation protocol
+
+Both suites cover Online Boutique (OB), Sock Shop (SS) and Train Ticket (TT). Each system uses five folds of collection groups. One fold is held out for testing, the next for validation and the other three for training. The [split guide](splits/README.md) lists incident counts, group counts and fold sizes.
+
+Only system-level rank counts are shared. The 12 incidents below illustrate preprocessing. They contain no model predictions and are not the input to the results check.
 
 ## Explore a real benchmark incident
 
@@ -33,16 +41,16 @@ Open the [RE2-OB bin counts](samples/RE2-OB/bins.tsv) and look for `1705340542`,
 
 The [sample guide](samples/README.md) covers two incidents from each of six RE2 and RE3 subsets. It explains the sampling rule, missing values and how to check the counts against the [original data](samples/DATA_SOURCES.md).
 
-## What you can run
+## Run the examples
 
-This preview includes two independent tools. Both command-line demos below run on synthetic data without downloading [RCAEval](https://github.com/phamquiluan/RCAEval).
+The following two tools can be run independently. Both command-line demos below run on synthetic data without downloading [RCAEval](https://github.com/phamquiluan/RCAEval).
 
 | Tool | Input | Output |
 | --- | --- | --- |
 | [Preprocess telemetry](#try-preprocessing) | Metrics, optional logs and traces, and an injection time | Time-aligned tables and counts per 15-second bin |
 | [Evaluate rankings](#evaluate-existing-scores) | Service scores from your own method and a labeled root cause for each incident | AC@1, AC@3, AC@5, Avg@5 and MRR by system and overall |
 
-The preview omits the localization model that would turn observations into service scores. If you already have scores, you can skip preprocessing and [evaluate them directly](#evaluate-existing-scores).
+If you already have scores, you can skip preprocessing and [evaluate them directly](#evaluate-existing-scores).
 
 ## Try preprocessing
 
@@ -110,44 +118,22 @@ For example, in `demo-2` the services `red` and `blue` tie for first place. The 
 
 ## Run the tests
 
-The test suite covers both tools. Install the preprocessing dependencies as shown above, then run the following command from the repository root.
+Install the [preprocessing dependencies](requirements.txt) first. Run both checks from the repository root. The [workflow](.github/workflows/tests.yml) also runs them on pushes to `main` and pull requests targeting `main`.
 
 ```sh
-python -m unittest discover -s tests
+python evaluation/verify_results.py
+python -m unittest discover -s tests -v
 ```
 
-## Repository structure
+## Release plan and scope
 
-```text
-EviKAR/
-├── preprocess.py
-├── evaluate.py
-├── preprocessing/
-│   ├── __init__.py
-│   ├── tables.py
-│   └── templates.py
-├── examples/
-│   ├── make_demo.py
-│   └── synthetic.json
-├── samples/
-│   ├── README.md
-│   ├── README.zh-CN.md
-│   ├── DATA_SOURCES.md
-│   ├── THIRD_PARTY_NOTICES.md
-│   ├── dataset_statistics.tsv
-│   ├── RE2-OB/  RE2-SS/  RE2-TT/
-│   └── RE3-OB/  RE3-SS/  RE3-TT/
-├── tests/
-│   ├── test_preprocess.py
-│   └── test_evaluate.py
-├── requirements.txt
-├── README.md
-├── README.zh-CN.md
-└── .gitignore
-```
+| Task | Available materials |
+| --- | --- |
+| Check the results | [Rank counts and verifier](evaluation/README.md) and [fold totals](splits/README.md) |
+| Inspect the telemetry | [Data sources](samples/DATA_SOURCES.md), [preprocessing code](preprocess.py) and [12 processed examples](samples/README.md) |
+| Evaluate your own scores | [Ranking tool](evaluate.py) and [synthetic input](examples/synthetic.json) |
+| Test the tools | [Unit tests](tests/) and [workflow runs](https://github.com/Culaccin00/EviKAR/actions/workflows/tests.yml) |
 
-[Table conversion](preprocessing/tables.py) handles timestamps and window alignment. [Log normalization](preprocessing/templates.py) handles message templates. The [demo generator](examples/make_demo.py) creates a small incident, while [synthetic.json](examples/synthetic.json) contains separate examples of scored services.
+We plan to release the full implementation, experiment configurations and reproduction instructions after acceptance, subject to applicable data and software licenses. The current materials support checks of aggregate metrics. They cannot regenerate the predictions from raw telemetry.
 
-## Scope and rights
-
-This preview includes selected telemetry extracts. It excludes full benchmark files, learned parameters and experimental results, so it cannot reproduce the full study. No open-source license is granted for the EviKAR code. The RCAEval extracts are covered by their [source terms and notices](samples/THIRD_PARTY_NOTICES.md).
+No open-source license is granted for the EviKAR code. The RCAEval extracts are covered by their [source terms and notices](samples/THIRD_PARTY_NOTICES.md).

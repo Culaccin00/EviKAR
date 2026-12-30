@@ -1,0 +1,3 @@
+dataset	incidents	top1_hits	AC@1	AC@3	AC@5	Avg@5	MRR
+RE2	270	257	0.952	0.985	0.993	0.976	0.968
+RE3	90	87	0.967	0.989	1.000	0.989	0.981
